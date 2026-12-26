@@ -1,334 +1,456 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Кумыс & Герои</title>
-  <script src="https://telegram.org"></script>
-  <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-    body {
-      background: #111827;
-      color: #f9fafb;
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      padding: 6px;
-      overflow-x: hidden;
-    }
-    .game-wrapper {
-      width: 100%;
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1f2937;
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: 1px solid #374151;
-      font-weight: 700;
-      font-size: 15px;
-    }
-    .score-box { color: #fbbf24; font-size: 18px; }
-    .time-box { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #d1d5db; }
-    .ult-timer-badge {
-      background: #ef4444;
-      color: #fff;
-      padding: 2px 7px;
-      border-radius: 8px;
-      font-weight: 800;
-      animation: pulse 0.6s infinite alternate;
-    }
-    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
-    .canvas-container {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2px solid #374151;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-      touch-action: none;
-    }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .controls-area {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1f2937;
-      padding: 10px;
-      border-radius: 14px;
-      border: 1px solid #374151;
-      min-height: 136px;
-    }
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 52px);
-      grid-template-rows: repeat(2, 52px);
-      gap: 6px;
-      margin: 0 auto;
-    }
-    .dpad-btn {
-      background: #374151;
-      border: 1px solid #4b5563;
-      border-radius: 12px;
-      color: white;
-      font-size: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .dpad-btn:active { background: #60a5fa; transform: scale(0.95); }
-    .joystick-zone {
-      width: 120px;
-      height: 120px;
-      background: rgba(55, 65, 81, 0.6);
-      border: 2px solid #4b5563;
-      border-radius: 50%;
-      position: relative;
-      margin: 0 auto;
-      touch-action: none;
-    }
-    .joystick-knob {
-      width: 48px;
-      height: 48px;
-      background: #60a5fa;
-      border-radius: 50%;
-      position: absolute;
-      top: 34px;
-      left: 34px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-      pointer-events: none;
-    }
-    .side-toggles {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .mini-btn {
-      background: #374151;
-      color: #e5e7eb;
-      border: 1px solid #4b5563;
-      padding: 7px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mini-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
-    .upgrades-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-    .upg-btn {
-      background: #1f2937;
-      border: 1px solid #374151;
-      color: #f9fafb;
-      padding: 8px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-    }
-    .upg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .upg-btn span.cost { color: #fbbf24; font-weight: 700; }
-    .showcase-buttons {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin-top: 2px;
-    }
-    .open-modal-btn {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 10px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal-card {
-      background: #1f2937;
-      border: 1px solid #4b5563;
-      border-radius: 16px;
-      width: 100%;
-      max-width: 440px;
-      max-height: 82vh;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 800;
-      font-size: 16px;
-    }
-    .close-btn {
-      background: #ef4444;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .showcase-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .item-card {
-      background: #111827;
-      border: 2px solid #374151;
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      text-align: center;
-    }
-    .item-card.selected { border-color: #fbbf24; background: #1e293b; }
-    .item-card h4 { font-size: 14px; }
-    .item-card p { font-size: 11px; color: #9ca3af; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Кумыс и Герои</title>
+<script src="https://telegram.org"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{background:#111827;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:8px;overflow-x:hidden}
+.top-bar{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:600px;margin-bottom:6px;gap:6px;flex-wrap:wrap}
+.badge{background:#1f2937;padding:5px 10px;border-radius:8px;font-weight:700;font-size:14px;border:1px solid #374151}
+.game-wrap{position:relative;width:100%;max-width:600px;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:2px solid #374151;background:#38bdf8}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.ult-bar{position:absolute;top:10px;left:10px;display:flex;gap:2px;background:rgba(0,0,0,.5);padding:3px;border-radius:6px;pointer-events:none}
+.ult-seg{width:12px;height:14px;background:#374151;border-radius:2px;transition:.2s}
+.ult-seg.on{background:#facc15}
+.ult-fire .ult-seg{background:#f97316;box-shadow:0 0 8px #ef4444;animation:burn .2s infinite alternate}
+@keyframes burn{from{transform:scaleY(1);background:#facc15}to{transform:scaleY(1.25);background:#ef4444}}
+.controls{width:100%;max-width:600px;margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.ctrl-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{background:#2563eb;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;flex:1;min-width:90px}
+.btn:active{transform:scale(.96)}
+.btn-sec{background:#374151}
+.btn-green{background:#059669}
+.dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:6px;justify-content:center;margin:4px auto}
+.dpad button{background:#374151;border:2px solid #4b5563;border-radius:12px;color:#fff;font-size:22px;font-weight:700}
+.dpad button:active{background:#2563eb}
+.joy-zone{width:130px;height:130px;background:rgba(255,255,255,.1);border:2px solid #4b5563;border-radius:50%;position:relative;margin:4px auto;touch-action:none}
+.joy-knob{width:50px;height:50px;background:#3b82f6;border-radius:50%;position:absolute;top:38px;left:38px;pointer-events:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.open{display:flex}
+.modal-box{background:#1f2937;border:1px solid #4b5563;border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:80vh;overflow-y:auto}
+.grid-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.card{background:#111827;border:2px solid #374151;border-radius:10px;padding:10px;text-align:center;cursor:pointer}
+.card.active{border-color:#facc15;background:#1e293b}
+.hidden{display:none!important}
+</style>
 </head>
 <body>
-  <div class="game-wrapper">
-    <div class="top-bar">
-      <div class="score-box" id="scoreDisplay">Счёт: 0</div>
-      <div class="time-box">
-        <span id="ultTimerDisplay" class="ult-timer-badge" style="display:none;">УЛЬТА: 15с</span>
-        <span id="timeDisplay">☀️ День 02:00</span>
-      </div>
-    </div>
-
-    <div class="canvas-container">
-      <canvas id="gameCanvas" width="640" height="480"></canvas>
-    </div>
-
-    <div class="controls-area">
-      <div id="dpadControl" class="dpad">
-        <div></div>
-        <button class="dpad-btn" data-dir="up">▲</button>
-        <div></div>
-        <button class="dpad-btn" data-dir="left">◀</button>
-        <button class="dpad-btn" data-dir="down">▼</button>
-        <button class="dpad-btn" data-dir="right">▶</button>
-      </div>
-      <div id="joystickControl" class="joystick-zone" style="display:none;">
-        <div id="joystickKnob" class="joystick-knob"></div>
-      </div>
-
-      <div class="side-toggles">
-        <button id="toggleCtrlBtn" class="mini-btn">🕹️ Джойстик</button>
-        <button id="togglePetBtn" class="mini-btn active">🐾 Питомец: ВКЛ</button>
-        <button id="toggleSoundBtn" class="mini-btn active">🔊 Звук: ВКЛ</button>
-      </div>
-    </div>
-
-    <div class="upgrades-grid">
-      <button class="upg-btn" id="upgSpeed">
-        <span>⚡ Скорость (Ур. <b id="lvlSpeed">1</b>)</span>
-        <span class="cost" id="costSpeed">10</span>
-      </button>
-      <button class="upg-btn" id="upgValue">
-        <span>💎 Ценность (Ур. <b id="lvlValue">1</b>)</span>
-        <span class="cost" id="costValue">15</span>
-      </button>
-      <button class="upg-btn" id="upgMagnet">
-        <span>🧲 Радиус сбора (Ур. <b id="lvlMagnet">1</b>)</span>
-        <span class="cost" id="costMagnet">20</span>
-      </button>
-      <button class="upg-btn" id="upgSpawn">
-        <span>⏱️ Скорость спавна (Ур. <b id="lvlSpawn">1</b>)</span>
-        <span class="cost" id="costSpawn">25</span>
-      </button>
-    </div>
-
-    <div class="showcase-buttons">
-      <button class="open-modal-btn" onclick="openModal('charModal')">👤 Витрина персонажей</button>
-      <button class="open-modal-btn" onclick="openModal('bossModal')">😈 Витрина боссов</button>
-      <button class="open-modal-btn" onclick="openModal('locModal')">🌍 Витрина локаций</button>
-      <button class="open-modal-btn" onclick="openModal('printModal')">👕 Витрина принтов</button>
-    </div>
+<div class="top-bar">
+  <div class="badge">Очки: <span id="score">0</span></div>
+  <div class="badge" id="timeBadge">☀️ День 2:00</div>
+  <div class="badge hidden" id="ultTimerBadge" style="background:#b91c1c">🔥 УЛЬТА: 15с</div>
+  <button class="badge" id="petToggle" onclick="togglePet()">🐾 Питомец: ВКЛ</button>
+  <button class="badge" id="sndToggle" onclick="toggleSound()">🔊</button>
+</div>
+<div class="game-wrap">
+  <canvas id="c" width="600" height="450"></canvas>
+  <div class="ult-bar" id="ultBar"></div>
+</div>
+<div class="controls">
+  <div class="ctrl-row">
+    <button class="btn btn-sec" onclick="toggleCtrlMode()">🎮 Управление: <span id="ctrlName">Кнопки</span></button>
+    <button class="btn btn-green" onclick="buyUpgrade('speed')">⚡ Скорость (<span id="cSpeed">10</span>)</button>
+    <button class="btn btn-green" onclick="buyUpgrade('spawn')">📦 Спавн (<span id="cSpawn">15</span>)</button>
+    <button class="btn btn-green" onclick="buyUpgrade('mag')">🧲 Радиус (<span id="cMag">15</span>)</button>
   </div>
-
-  <!-- Модальные окна витрин -->
-  <div id="charModal" class="modal-overlay">
-    <div class="modal-card">
-      <div class="modal-header"><span>Выбор персонажа</span><button class="close-btn" onclick="closeModal('charModal')">✕</button></div>
-      <div class="showcase-grid" id="charGrid"></div>
-    </div>
+  <div id="dpadBox" class="dpad">
+    <div></div><button id="uBtn">▲</button><div></div>
+    <button id="lBtn">◀</button><button id="dBtn">▼</button><button id="rBtn">▶</button>
   </div>
-
-  <div id="bossModal" class="modal-overlay">
-    <div class="modal-card">
-      <div class="modal-header"><span>Выбор босса</span><button class="close-btn" onclick="closeModal('bossModal')">✕</button></div>
-      <div class="showcase-grid" id="bossGrid"></div>
-    </div>
+  <div id="joyBox" class="joy-zone hidden"><div class="joy-knob" id="joyKnob"></div></div>
+  <div class="ctrl-row">
+    <button class="btn" onclick="openShowcase('hero')">👤 Витрина персонажей</button>
+    <button class="btn" onclick="openShowcase('boss')">😈 Витрина боссов</button>
   </div>
-
-  <div id="locModal" class="modal-overlay">
-    <div class="modal-card">
-      <div class="modal-header"><span>Выбор локации (Бесплатно)</span><button class="close-btn" onclick="closeModal('locModal')">✕</button></div>
-      <div class="showcase-grid" id="locGrid"></div>
-    </div>
+  <div class="ctrl-row">
+    <button class="btn btn-sec" onclick="openShowcase('loc')">🗺️ Витрина локаций</button>
+    <button class="btn btn-sec" onclick="openShowcase('shirt')">👕 Витрина одежды</button>
   </div>
-
-  <div id="printModal" class="modal-overlay">
-    <div class="modal-card">
-      <div class="modal-header"><span>Рисунок на одежде</span><button class="close-btn" onclick="closeModal('printModal')">✕</button></div>
-      <div class="showcase-grid" id="printGrid"></div>
-    </div>
+</div>
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 id="modalTitle" style="margin-bottom:8px">Выбор</h3>
+    <div class="grid-cards" id="modalGrid"></div>
+    <button class="btn" style="width:100%" onclick="closeModal()">Закрыть</button>
   </div>
-
+</div>
 <script>
-if (window.Telegram && window.Telegram.WebApp) {
-  window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand();
+if(window.Telegram&&window.Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let snd=true,ac=null;
+function beep(f,t,d,v=0.1,s=0){
+  if(!snd)return;
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);
+  if(s)o.frequency.exponentialRampToValueAtTime(s,ac.currentTime+d);
+  g.gain.setValueAtTime(v,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
 }
-
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-
-// Звуковой движок Web Audio API
-let soundEnabled = true;
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playTone(freq, type, duration, vol = 0.15, slideTo = null) {
-  if (!soundEnabled) return;
+const HEROES={
+  vanya:{name:'Ваня',desc:'Большой радиус сбора • Ульта: Халк • Кот Потап',item:'Кумыс',shirt:'#e5e7eb',hair:'#78350f',slim:1,pet:'cat',prints:['🍔 Бургер','🍕 Пицца','🥛 Кумыс']},
+  vlad:{name:'Влад',desc:'Высокая скорость • Ульта: Грут',item:'Палки',shirt:'#2563eb',hair:'#92400e',slim:0.72,pet:null,prints:['🌱 Грут','🌳 Дерево','🃏 Туз']},
+  maxim:{name:'Максим',desc:'Бонус к очкам • Ульта: Железный человек',item:'Нефть',shirt:'#1f2937',hair:'#111827',slim:1,pet:null,prints:['💧 Вода','🛢️ Нефть','🪙 Золото']},
+  danik:{name:'Даник',desc:'Быстрый спавн • Ульта: Свинья • Пёс Макс',item:'Мёд',shirt:'#111827',hair:'#a16207',slim:1,pet:'dog',prints:['🐷 Свинья','🐝 Пчела','🥓 Бекон']}
+};
+const BOSSES={
+  spider:{name:'Человек-паук',desc:'Тянет предмет паутиной'},
+  batman:{name:'Бэтмен',desc:'Запускает летучую мышь'},
+  goblin:{name:'Гоблин',desc:'Кидает кинжал на веревке'},
+  humpty:{name:'Шалтай-Болтай',desc:'Катится и прячет в сумку'},
+  vader:{name:'Дарт Вейдер',desc:'Пронзает мечом и тянет Силой'}
+};
+const LOCS={
+  meadow:{name:'Поляна',skyD:'#38bdf8',skyN:'#0f172a',gD:'#22c55e',gN:'#14532d'},
+  desert:{name:'Пустыня',skyD:'#fde047',skyN:'#1e1b4b',gD:'#eab308',gN:'#713f12'},
+  taiga:{name:'Тайга',skyD:'#7dd3fc',skyN:'#090d16',gD:'#15803d',gN:'#052e16'},
+  antarctica:{name:'Антарктида',skyD:'#bae6fd',skyN:'#0f172a',gD:'#f8fafc',gN:'#94a3b8'},
+  starwars:{name:'Корабль ЗВ',skyD:'#09090b',skyN:'#000000',gD:'#3f3f46',gN:'#18181b'},
+  mine:{name:'Алмазная шахта',skyD:'#27272a',skyN:'#09090b',gD:'#52525b',gN:'#18181b'}
+};
+let state={
+  score:0,hero:'vanya',boss:'spider',loc:'meadow',printIdx:0,
+  upg:{speed:0,spawn:0,mag:0},petOn:true,ctrl:'dpad',
+  ultCharge:0,ultPending:0,ultActive:0,
+  isNight:false,cycleTimer:120,
+  px:300,py:260,fat:0,invuln:0,flyAnim:0,
+  bx:100,by:140,bState:'walk',bTimer:0,targetItem:null,bTargetX:400,bTargetY:180,
+  petX:260,petY:270,petCd:20,
+  items:[],fakes:[],lasers:[],roots:[]
+};
+const ultBar=document.getElementById('ultBar');
+for(let i=0;i<10;i++){const d=document.createElement('div');d.className='ult-seg';ultBar.appendChild(d);}
+function updateUI(){
+  document.getElementById('score').textContent=state.score;
+  document.getElementById('cSpeed').textContent=10+state.upg.speed*10;
+  document.getElementById('cSpawn').textContent=15+state.upg.spawn*15;
+  document.getElementById('cMag').textContent=15+state.upg.mag*15;
+  const segs=ultBar.children;
+  for(let i=0;i<10;i++)segs[i].classList.toggle('on',i<state.ultCharge||state.ultActive>0);
+  ultBar.classList.toggle('ult-fire',state.ultPending>0||state.ultActive>0);
+  const tb=document.getElementById('ultTimerBadge');
+  if(state.ultActive>0){tb.classList.remove('hidden');tb.textContent='🔥 УЛЬТА: '+Math.ceil(state.ultActive)+'с';}
+  else tb.classList.add('hidden');
+}
+function togglePet(){state.petOn=!state.petOn;document.getElementById('petToggle').textContent='🐾 Питомец: '+(state.petOn?'ВКЛ':'ВЫКЛ');}
+function toggleSound(){snd=!snd;document.getElementById('sndToggle').textContent=snd?'🔊':'🔇';}
+function toggleCtrlMode(){
+  state.ctrl=state.ctrl==='dpad'?'joy':'dpad';
+  document.getElementById('ctrlName').textContent=state.ctrl==='dpad'?'Кнопки':'Джойстик';
+  document.getElementById('dpadBox').classList.toggle('hidden',state.ctrl!=='dpad');
+  document.getElementById('joyBox').classList.toggle('hidden',state.ctrl!=='joy');
+}
+function buyUpgrade(k){
+  const cost=(k==='speed'?10:15)+state.upg[k]*(k==='speed'?10:15);
+  if(state.score>=cost){
+    state.score-=cost;state.upg[k]++;
+    if(state.hero==='vanya')state.fat=Math.min(18,state.fat+3);
+    beep(520,'triangle',0.15,0.12,880);updateUI();
+  }
+}
+function openShowcase(type){
+  const m=document.getElementById('modal'),g=document.getElementById('modalGrid'),t=document.getElementById('modalTitle');
+  g.innerHTML='';
+  if(type==='hero'){
+    t.textContent='Витрина персонажей';
+    Object.entries(HEROES).forEach(([k,v])=>{
+      const c=document.createElement('div');c.className='card'+(state.hero===k?' active':'');
+      c.innerHTML=`<b>${v.name}</b><br><small style="color:#9ca3af">${v.desc}</small>`;
+      c.onclick=()=>{state.hero=k;state.printIdx=0;state.items=[];state.fakes=[];openShowcase('hero');};
+      g.appendChild(c);
+    });
+  }else if(type==='boss'){
+    t.textContent='Витрина боссов';
+    Object.entries(BOSSES).forEach(([k,v])=>{
+      const c=document.createElement('div');c.className='card'+(state.boss===k?' active':'');
+      c.innerHTML=`<b>${v.name}</b><br><small style="color:#9ca3af">${v.desc}</small>`;
+      c.onclick=()=>{state.boss=k;state.bState='walk';state.targetItem=null;openShowcase('boss');};
+      g.appendChild(c);
+    });
+  }else if(type==='loc'){
+    t.textContent='Витрина локаций (Бесплатно)';
+    Object.entries(LOCS).forEach(([k,v])=>{
+      const c=document.createElement('div');c.className='card'+(state.loc===k?' active':'');
+      c.innerHTML=`<b>${v.name}</b>`;
+      c.onclick=()=>{state.loc=k;openShowcase('loc');};
+      g.appendChild(c);
+    });
+  }else if(type==='shirt'){
+    t.textContent='Одежда для: '+HEROES[state.hero].name;
+    HEROES[state.hero].prints.forEach((p,i)=>{
+      const c=document.createElement('div');c.className='card'+(state.printIdx===i?' active':'');
+      c.innerHTML=`<b>${p}</b>`;
+      c.onclick=()=>{state.printIdx=i;openShowcase('shirt');};
+      g.appendChild(c);
+    });
+  }
+  m.classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+const keys={u:0,d:0,l:0,r:0};
+window.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='w')keys.u=1;if(e.key==='ArrowDown'||e.key==='s')keys.d=1;if(e.key==='ArrowLeft'||e.key==='a')keys.l=1;if(e.key==='ArrowRight'||e.key==='d')keys.r=1;};
+window.onkeyup=e=>{if(e.key==='ArrowUp'||e.key==='w')keys.u=0;if(e.key==='ArrowDown'||e.key==='s')keys.d=0;if(e.key==='ArrowLeft'||e.key==='a')keys.l=0;if(e.key==='ArrowRight'||e.key==='d')keys.r=0;};
+[['uBtn','u'],['dBtn','d'],['lBtn','l'],['rBtn','r']].forEach(([id,k])=>{
+  const el=document.getElementById(id);
+  el.onpointerdown=e=>{e.preventDefault();keys[k]=1;};
+  el.onpointerup=el.onpointerleave=()=>{keys[k]=0;};
+});
+let joyVec={x:0,y:0};
+const joyBox=document.getElementById('joyBox'),joyKnob=document.getElementById('joyKnob');
+joyBox.onpointermove=e=>{
+  if(e.buttons===0&&e.pointerType==='mouse')return;
+  const r=joyBox.getBoundingClientRect(),cx=r.left+65,cy=r.top+65;
+  let dx=e.clientX-cx,dy=e.clientY-cy,dist=Math.hypot(dx,dy);
+  if(dist>40){dx=dx/dist*40;dy=dy/dist*40;}
+  joyKnob.style.transform=`translate(${dx}px,${dy}px)`;
+  joyVec={x:dx/40,y:dy/40};
+};
+joyBox.onpointerup=joyBox.onpointercancel=()=>{joyKnob.style.transform='translate(0,0)';joyVec={x:0,y:0};};
+cv.onpointerdown=e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(600/r.width),y=(e.clientY-r.top)*(450/r.height);
+  for(let i=state.fakes.length-1;i>=0;i--){
+    if(Math.hypot(x-state.fakes[i].x,y-state.fakes[i].y)<48){
+      state.fakes.splice(i,1);beep(600,'sine',0.08,0.1,300);return;
+    }
+  }
+  if(state.bState==='steal'&&state.targetItem){
+    const dItem=Math.hypot(x-state.targetItem.x,y-state.targetItem.y);
+    const dBoss=Math.hypot(x-state.bx,y-state.by);
+    if(dItem<36||dBoss<42)tripBoss();
+  }
+};
+function tripBoss(){
+  state.bState='stun';state.bTimer=3.5;state.targetItem=null;
+  beep(300,'sawtooth',0.25,0.15,90);
+  if(state.ultActive<=0&&state.ultPending<=0){
+    state.ultCharge=Math.min(10,state.ultCharge+1);
+    if(state.ultCharge===10)state.ultPending=1;
+  }
+  updateUI();
+}
+function triggerUlt(){
+  state.ultPending=0;state.ultCharge=0;state.ultActive=15;
+  if(state.hero==='vanya')beep(110,'sawtooth',0.8,0.3,55);
+  else if(state.hero==='vlad'){
+    beep(260,'triangle',0.5,0.2,140);
+    state.roots=[{x:0,y:0},{x:600,y:0},{x:0,y:450},{x:600,y:450},{x:300,y:0}];
+  }else if(state.hero==='maxim'){
+    state.flyAnim=1.2;beep(220,'sine',0.7,0.2,880);
+  }else if(state.hero==='danik'){
+    beep(150,'sawtooth',0.6,0.25,240);
+  }
+  updateUI();
+}
+let spawnT=0,fakeT=0;
+function update(dt){
+  state.cycleTimer-=dt;
+  if(state.cycleTimer<=0){
+    state.isNight=!state.isNight;
+    state.cycleTimer=state.isNight?60:120;
+  }
+  const mm=Math.floor(state.cycleTimer/60),ss=String(Math.floor(state.cycleTimer%60)).padStart(2,'0');
+  document.getElementById('timeBadge').textContent=(state.isNight?'🌙 Ночь ':'☀️ День ')+mm+':'+ss;
+  if(state.invuln>0)state.invuln-=dt;
+  if(state.flyAnim>0)state.flyAnim-=dt;
+  if(state.ultPending>0){state.ultPending-=dt;if(state.ultPending<=0)triggerUlt();}
+  if(state.ultActive>0){state.ultActive-=dt;if(state.ultActive<=0){state.ultActive=0;state.roots=[];}updateUI();}
+  let vx=(keys.r-keys.l)+joyVec.x,vy=(keys.d-keys.u)+joyVec.y;
+  const len=Math.hypot(vx,vy);if(len>1){vx/=len;vy/=len;}
+  const baseSpd=(state.hero==='vlad'?210:170)+state.upg.speed*22;
+  state.px=Math.max(25,Math.min(575,state.px+vx*baseSpd*dt));
+  state.py=Math.max(115,Math.min(425,state.py+vy*baseSpd*dt));
+  const spawnRate=Math.max(0.5,(state.hero==='danik'?1.5:2.0)-state.upg.spawn*0.2);
+  spawnT+=dt;
+  if(spawnT>=spawnRate&&state.items.length<8){
+    spawnT=0;
+    state.items.push({x:40+Math.random()*520,y:130+Math.random()*280});
+  }
+  fakeT+=dt;
+  if(fakeT>=4.5&&state.fakes.length<4){
+    fakeT=0;
+    state.fakes.push({x:40+Math.random()*520,y:130+Math.random()*280});
+  }
+  const magR=(state.hero==='vanya'?46:32)+state.upg.mag*10+(state.ultActive>0?18:0);
+  for(let i=state.items.length-1;i>=0;i--){
+    if(Math.hypot(state.px-state.items[i].x,state.py-state.items[i].y)<magR){
+      if(state.targetItem===state.items[i]){state.bState='walk';state.targetItem=null;}
+      state.items.splice(i,1);
+      state.score+=(state.hero==='maxim'?2:1);
+      beep(660,'sine',0.1,0.12,990);updateUI();
+    }
+  }
+  for(let i=state.fakes.length-1;i>=0;i--){
+    if(Math.hypot(state.px-state.fakes[i].x,state.py-state.fakes[i].y)<magR){
+      state.fakes.splice(i,1);
+      if(state.ultActive>0){state.score+=2;beep(700,'sine',0.12,0.12,1000);}
+      else{state.score=Math.max(0,state.score-5);beep(160,'sawtooth',0.25,0.15,80);}
+      updateUI();
+    }
+  }
+  const hObj=HEROES[state.hero];
+  if(hObj.pet){
+    state.petX+=(state.px-28-state.petX)*4*dt;
+    state.petY+=(state.py+12-state.petY)*4*dt;
+    if(state.petOn&&state.bState!=='stun'){
+      state.petCd-=dt;
+      if(state.petCd<=0){state.petCd=20;state.bState='stun';state.bTimer=3;state.targetItem=null;beep(450,'square',0.15,0.1,200);}
+    }
+  }
+  const bSpd=(state.isNight?135:90);
+  if(state.bState==='stun'){
+    state.bTimer-=dt;if(state.bTimer<=0)state.bState='walk';
+  }else if(state.bState==='walk'){
+    const dx=state.bTargetX-state.bx,dy=state.bTargetY-state.by,d=Math.hypot(dx,dy);
+    if(d<15){state.bTargetX=50+Math.random()*500;state.bTargetY=130+Math.random()*270;}
+    else{state.bx+=dx/d*bSpd*dt;state.by+=dy/d*bSpd*dt;}
+    state.bTimer+=dt;
+    if(state.bTimer>2.5&&state.items.length>0){
+      state.bTimer=0;
+      state.targetItem=state.items[Math.floor(Math.random()*state.items.length)];
+      state.bState=state.boss==='humpty'?'roll':'steal';
+      if(state.bState==='steal')state.bTimer=1.25;
+      beep(320,'triangle',0.15,0.1,480);
+    }
+  }else if(state.bState==='roll'){
+    if(!state.targetItem||!state.items.includes(state.targetItem)){state.bState='walk';return;}
+    const dx=state.targetItem.x-state.bx,dy=state.targetItem.y-state.by,d=Math.hypot(dx,dy);
+    if(d<22){state.bState='steal';state.bTimer=1.25;}
+    else{state.bx+=dx/d*240*dt;state.by+=dy/d*240*dt;}
+  }else if(state.bState==='steal'){
+    if(!state.targetItem||!state.items.includes(state.targetItem)){state.bState='walk';return;}
+    state.bTimer-=dt;
+    if(state.bTimer<=0){
+      const idx=state.items.indexOf(state.targetItem);
+      if(idx>-1)state.items.splice(idx,1);
+      state.targetItem=null;state.bState='walk';
+      beep(190,'sawtooth',0.2,0.12,110);
+    }
+  }
+  if(Math.hypot(state.px-state.bx,state.py-state.by)<38){
+    if(state.ultActive>0&&state.bState!=='stun'){
+      state.bState='stun';state.bTimer=3.5;state.targetItem=null;
+      state.score+=2;beep(500,'square',0.2,0.15,220);updateUI();
+    }else if(state.ultActive<=0&&state.bState!=='stun'&&state.invuln<=0){
+      state.score=Math.max(0,state.score-3);state.invuln=1.5;
+      beep(150,'sawtooth',0.2,0.15,70);updateUI();
+    }
+  }
+  if(state.loc==='starwars'&&Math.random()<0.08){
+    state.lasers.push({x:Math.random()*600,y:Math.random()*95,vx:(Math.random()-.5)*400,c:Math.random()>.5?'#ef4444':'#22c55e',t:0.35});
+  }
+  for(let i=state.lasers.length-1;i>=0;i--){
+    state.lasers[i].x+=state.lasers[i].vx*dt;state.lasers[i].t-=dt;
+    if(state.lasers[i].t<=0)state.lasers.splice(i,1);
+  }
+}
+function drawItem(x,y,fake){
+  ctx.save();ctx.translate(x,y);
+  if(state.hero==='vanya'){
+    ctx.fillStyle=fake?'#9ca3af':'#f8fafc';
+    ctx.fillRect(-9,-14,18,28);ctx.fillStyle=fake?'#4b5563':'#0284c7';ctx.fillRect(-5,-20,10,6);
+    ctx.fillStyle=fake?'#6b7280':'#dbeafe';ctx.fillRect(-9,-5,18,12);
+    ctx.fillStyle='#111';ctx.font='bold 6px sans-serif';ctx.textAlign='center';
+    ctx.fillText('Кумыс',0,3);
+  }else if(state.hero==='vlad'){
+    ctx.strokeStyle=fake?'#6b7280':'#78350f';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-14,8);ctx.lineTo(14,-8);ctx.moveTo(0,0);ctx.lineTo(8,10);ctx.stroke();
+  }else if(state.hero==='maxim'){
+    ctx.fillStyle=fake?'#6b7280':'#111827';ctx.fillRect(-13,-18,26,36);
+    ctx.fillStyle='#facc15';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('НЕФТЬ',0,3);
+  }else{
+    ctx.fillStyle=fake?'#9ca3af':'#f59e0b';ctx.beginPath();ctx.arc(0,2,12,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fef3c7';ctx.fillRect(-8,-12,16,5);
+  }
+  ctx.restore();
+}
+function draw(){
+  const L=LOCS[state.loc];
+  ctx.fillStyle=state.isNight?L.skyN:L.skyD;ctx.fillRect(0,0,600,110);
+  ctx.fillStyle=state.isNight?L.gN:L.gD;ctx.fillRect(0,110,600,340);
+  if(state.loc==='mine'){
+    ctx.fillStyle='#78350f';ctx.fillRect(520,55,8,30);
+    if(!state.isNight){ctx.fillStyle='#f97316';ctx.beginPath();ctx.arc(524,48,10,0,Math.PI*2);ctx.fill();}
+  }else if(state.loc==='starwars'){
+    state.lasers.forEach(l=>{ctx.strokeStyle=l.c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(l.x+25,l.y);ctx.stroke();});
+  }else{
+    ctx.fillStyle=state.isNight?'#e2e8f0':'#fde047';ctx.beginPath();ctx.arc(530,50,22,0,Math.PI*2);ctx.fill();
+  }
+  state.items.forEach(it=>drawItem(it.x,it.y,false));
+  state.fakes.forEach(fk=>drawItem(fk.x,fk.y,true));
+  if(state.bState==='steal'&&state.targetItem){
+    ctx.strokeStyle=state.boss==='spider'?'#fff':state.boss==='goblin'?'#a16207':'#ef4444';
+    ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(state.bx,state.by);ctx.lineTo(state.targetItem.x,state.targetItem.y);ctx.stroke();
+    if(state.boss==='batman'){ctx.fillStyle='#111';ctx.beginPath();ctx.arc(state.targetItem.x,state.targetItem.y-10,8,0,Math.PI);ctx.fill();}
+    if(state.boss==='vader'){ctx.strokeStyle='#ef4444';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(state.targetItem.x-12,state.targetItem.y-12);ctx.lineTo(state.targetItem.x+12,state.targetItem.y+12);ctx.stroke();}
+  }
+  ctx.save();ctx.translate(state.bx,state.by);
+  if(state.bState==='stun')ctx.rotate(Math.PI/2);
+  if(state.boss==='humpty'){
+    ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.ellipse(0,0,18,24,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1f2937';ctx.fillRect(-12,-28,24,8);
+    if(state.bState==='steal'){ctx.fillStyle='#92400e';ctx.fillRect(10,0,16,18);}
+  }else{
+    ctx.fillStyle=state.boss==='spider'?'#dc2626':state.boss==='goblin'?'#16a34a':'#111827';
+    ctx.fillRect(-14,-10,28,32);
+    ctx.beginPath();ctx.arc(0,-20,12,0,Math.PI*2);ctx.fill();
+    if(state.boss==='goblin'){ctx.beginPath();ctx.moveTo(-12,-22);ctx.lineTo(-24,-28);ctx.lineTo(-12,-16);ctx.moveTo(12,-22);ctx.lineTo(24,-28);ctx.lineTo(12,-16);ctx.fill();}
+    if(state.boss==='vader'){ctx.strokeStyle='#ef4444';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,5);ctx.lineTo(32,-18);ctx.stroke();}
+    if(state.isNight&&state.boss==='spider'){ctx.fillStyle='#ef4444';ctx.fillRect(-6,-22,4,3);ctx.fillRect(2,-22,4,3);}
+  }
+  ctx.restore();
+  if(HEROES[state.hero].pet){
+    ctx.save();ctx.translate(state.petX,state.petY);
+    ctx.fillStyle=HEROES[state.hero].pet==='cat'?'#6b7280':'#b45309';
+    ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='9px sans-serif';ctx.textAlign='center';
+    ctx.fillText(HEROES[state.hero].pet==='cat'?'Потап':'Макс',0,-13);
+    ctx.restore();
+  }
+  if(state.ultActive>0&&state.hero==='vlad'){
+    ctx.strokeStyle='#78350f';ctx.lineWidth=4;
+    state.roots.forEach(rt=>{ctx.beginPath();ctx.moveTo(rt.x,rt.y);ctx.lineTo(state.px,state.py);ctx.stroke();});
+  }
+  let yOff=0;
+  if(state.flyAnim>0)yOff=-Math.sin(state.flyAnim/1.2*Math.PI)*350;
+  ctx.save();ctx.translate(state.px,state.py+yOff);
+  const h=HEROES[state.hero];
+  if(state.ultActive>0){
+    ctx.scale(1.85,1.85);
+    if(state.hero==='vanya'){
+      ctx.fillStyle='#16a34a';ctx.fillRect(-16,-14,32,36);ctx.beginPath();ctx.arc(0,-24,13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#581c87';ctx.fillRect(-16,12,32,12);
+    }else if(state.hero==='vlad'){
+      ctx.fillStyle='#78350f';ctx.fillRect(-12,-16,24,38);ctx.fillRect(-11,-30,22,15);
+      ctx.fillStyle='#22c55e';ctx.fillRect(-10,-33,20,4);
+    }else if(state.hero==='maxim'){
+      ctx.fillStyle='#dc2626';ctx.fillRect(-14,-14,28,34);ctx.beginPath();ctx.arc(0,-24,12,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#facc15';ctx.fillRect(-8,-28,16,10);ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(0,-2,4,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.fillStyle='#fda4af';ctx.fillRect(-15,-18,30,38);ctx.beginPath();ctx.arc(0,-26,14,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#f43f5e';ctx.beginPath();ctx.ellipse(0,-24,7,5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#000';ctx.fillRect(-7,-31,3,3);ctx.fillRect(4,-31,3,3);
+    }
+  }else{
+    const w=(26+state.fat)*h.slim;
+    ctx.fillStyle=h.shirt;ctx.fillRect(-w/2,-12,w,32);
+    ctx.fillStyle='#fed7aa';ctx.beginPath();ctx.arc(0,-22,11,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=h.hair;ctx.fillRect(-11,-33,22,7);
+    ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(h.prints[state.printIdx].split(' ')[0],0,8);
+  }
+  ctx.restore();
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  update(dt);draw();requestAnimationFrame(loop);
+}
+updateUI();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
